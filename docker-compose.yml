@@ -1,0 +1,88 @@
+services:
+  # API Gateway
+  api:
+    image: currencyrate-api
+    build:
+      context: .
+      dockerfile: CurrencyRate.API/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_URLS=http://+:8080  # Явно указываем порт
+    depends_on:
+      - user-service
+      - finance-service
+
+  # Users Service
+  user-service:
+    image: currencyrate-user-service
+    build:
+      context: .
+      dockerfile: CurrencyRate.UserService/Dockerfile
+    environment:
+      - ASPNETCORE_URLS=http://+:5001
+      - ConnectionStrings__Default=Host=postgres;Port=5432;Username=postgres;Password=1;Database=CurrencyRate;
+      - Jwt__Secret=2aBzPMo#*,EAL?ipn'?F6`v#BL/X!3VY%D?hbdr\.{ncQ-|Jr#+{Nd`RP"qI_nc
+      - Jwt__Issuer=currency-rate-users
+      - Jwt__Audience=currency-rate
+    depends_on:
+      - postgres
+      - migrations
+
+  # Finance Service
+  finance-service:
+    image: currencyrate-finance-service
+    build:
+      context: .
+      dockerfile: CurrencyRate.FinanceService/Dockerfile
+    environment:
+      - ASPNETCORE_URLS=http://+:5002
+      - ConnectionStrings__Default=Host=postgres;Port=5432;Username=postgres;Password=1;Database=CurrencyRate;
+    depends_on:
+      - postgres
+      - migrations
+      - user-service
+
+  # Микросервис миграций
+  migrations:
+    image: currencyrate-migrations
+    build:
+      context: .
+      dockerfile: CurrencyRate.MigrationService/Dockerfile
+    environment:
+      - ConnectionStrings__Default=Host=postgres;Port=5432;Username=postgres;Password=1;Database=CurrencyRate;
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Фоновый сервис
+  background-service:
+    image: currencyrate-background
+    build:
+      context: .
+      dockerfile: CurrencyRate.BackgroundDataCollector/Dockerfile
+    environment:
+      - ConnectionStrings__Default=Host=postgres;Port=5432;Username=postgres;Password=1;Database=CurrencyRate;
+    depends_on:
+      - postgres
+      - migrations
+
+  # PostgreSQL
+  postgres:
+    image: postgres:latest
+    environment:
+      POSTGRES_PASSWORD: 1
+      POSTGRES_USER: postgres
+      POSTGRES_DB: CurrencyRate
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

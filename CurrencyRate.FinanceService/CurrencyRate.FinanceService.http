@@ -1,0 +1,6 @@
+@CurrencyRate.FinanceService_HostAddress = http://localhost:5271
+
+GET {{CurrencyRate.FinanceService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

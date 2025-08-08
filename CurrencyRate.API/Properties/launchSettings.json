@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "CurrencyRate.API": {
+      "commandName": "Project"
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker"
+    }
+  }
+}
